@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { findAnswer, pageSections } from '../src/research.ts';
+import { hasFinancialEvidence } from '../src/financialEvidence.ts';
+
+const cases = JSON.parse(readFileSync(new URL('../../tests/financial_evidence_cases.json', import.meta.url), 'utf8'));
 
 const report = JSON.parse(readFileSync(new URL('../../src/sample_report.json', import.meta.url), 'utf8'));
 
@@ -23,4 +26,10 @@ test('long PDF pages become bounded excerpts with page labels', () => {
   assert(sections.length > 1);
   assert(sections.every(section => section.label === 'Page 2' && section.text.length <= 1600));
   assert.equal(sections[0].id, 'p2-1');
+});
+
+test('the browser applies the shared financial evidence rules', () => {
+  for (const item of cases) {
+    assert.equal(hasFinancialEvidence(item.text), item.expected, item.title);
+  }
 });

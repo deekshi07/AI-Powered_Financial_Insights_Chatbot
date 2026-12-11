@@ -1,0 +1,9 @@
+{
+  "label": "\\b(?:revenues?|(?:net\\s+)?sales|(?:gross|net|operating)\\s+(?:income|profits?|loss(?:es)?|margins?)|(?:operating|capital|interest|total)\\s+(?:costs?|expenses?|expenditures?)|cost\\s+of\\s+(?:goods\\s+sold|sales|revenue)|cash[\\s-]+flows?|cash\\s+from\\s+operations|cash\\s+and\\s+cash\\s+equivalents|earnings(?:\\s+per\\s+share)?|eps|ebitda|(?:total|current)\\s+(?:assets|liabilities)|(?:shareholders?'|stockholders?')\\s*equity|dividends?|market\\s+cap(?:italization)?|net\\s+debt|interest\\s+(?:income|rate|paid)|(?:remaining|opening|closing|account)\\s+balance|(?:invoice\\s+)?(?:total\\s+(?:due|payable)|amount\\s+(?:due|paid|payable))|invoice(?:\\s+total)?|(?:project|annual|monthly|total)\\s+budget|rent|tuition|(?:unit|purchase|sale)\\s+pric(?:e|es)|(?:net|gross)\\s+pay|salary|(?:income|sales)\\s+tax(?:es)?)\\b",
+  "amount": "(?:(?:[$€£₹¥₩]|(?:\\bUSD|\\bEUR|\\bGBP|\\bINR|\\bJPY|\\bCAD|\\bAUD|\\bSGD|\\bCHF|\\bCNY|\\bAED|\\bHKD|\\bRs\\.?))\\s*[-+−]?\\s*\\(?\\d|\\b\\d[\\d.,]*\\s*(?:(?:USD|EUR|GBP|INR|JPY|CAD|AUD|SGD|CHF|CNY|AED|HKD|dollars?|rupees?|euros?|pounds?|thousand|million|billion|trillion|lakhs?|lacs?|lpa|crores?|percent)\\b|%))",
+  "tableHeading": "\\b(?:income statements?|balance sheets?|financial statements?|bank statements?|account statements?|cash[\\s-]+flow statements?|statements? of (?:operations|cash flows?|income|earnings|financial position)|in (?:thousands|millions|billions|lakhs|crores))\\b",
+  "tableNumber": "\\b(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d{5,}|\\d+\\.\\d{1,4})\\b",
+  "plainNumber": "\\b\\d{1,4}(?:\\.\\d{1,4})?\\b",
+  "unitHeader": "\\b(?:USD|EUR|GBP|INR|JPY|CAD|AUD|SGD|CHF|CNY|AED|HKD)\\s+(?:in\\s+)?(?:thousands|millions|billions|lakhs|crores)\\b|\\bin (?:thousands|millions|billions|lakhs|crores)\\b",
+  "rejection": "No clear financial figures were found in this PDF. Upload a report with figures such as revenue, expenses, or cash flow."
+}

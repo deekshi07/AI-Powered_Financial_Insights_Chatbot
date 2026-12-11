@@ -1,5 +1,6 @@
 import type { Report, Section } from './types';
 import { pageSections } from './research';
+import { hasFinancialEvidence, NO_FINANCIAL_EVIDENCE } from './financialEvidence';
 
 const MAX_SECTIONS = 96;
 export const MAX_UPLOAD = 8 * 1024 * 1024;
@@ -22,27 +23,27 @@ export async function readPdf(file: File): Promise<Report> {
     if (document.numPages < 1 || document.numPages > 40) {
       throw new Error('Choose a PDF with 1–40 pages.');
     }
-    const sections: Section[] = [];
-    let limited = false;
+    const financial: Section[] = [];
+    const context: Section[] = [];
+    let totalSections = 0;
     for (let pageNum = 1; pageNum <= document.numPages; pageNum += 1) {
       const page = await document.getPage(pageNum);
       const content = await page.getTextContent();
       const text = content.items.map(item => 'str' in item ? item.str : '').join(' ');
-      const parts = pageSections(text, pageNum);
-      if (sections.length + parts.length > MAX_SECTIONS) {
-        sections.push(...parts.slice(0, MAX_SECTIONS - sections.length));
-        limited = true;
-        break;
+      for (const section of pageSections(text, pageNum)) {
+        totalSections += 1;
+        const bucket = hasFinancialEvidence(section.text) ? financial : context;
+        if (bucket.length < MAX_SECTIONS) bucket.push(section);
       }
-      sections.push(...parts);
     }
-    if (!sections.length) throw new Error('This PDF has no selectable text. Try a text-based copy.');
+    if (!totalSections) throw new Error('This PDF has no selectable text. Try a text-based copy.');
+    if (!financial.length) throw new Error(NO_FINANCIAL_EVIDENCE);
     return {
       id: crypto.randomUUID(),
       title: file.name.replace(/\.pdf$/i, '').slice(0, 100) || 'Uploaded report',
       pages: document.numPages,
-      limited,
-      sections,
+      limited: totalSections > MAX_SECTIONS,
+      sections: [...financial, ...context].slice(0, MAX_SECTIONS),
     };
   } catch (error) {
     if (error instanceof pdf.PasswordException) throw new Error('Upload an unlocked copy of this PDF.');

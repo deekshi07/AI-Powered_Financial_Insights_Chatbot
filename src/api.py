@@ -38,7 +38,10 @@ async def upload_report(request: Request):
 
 @app.post("/api/ask", response_model=Answer)
 def ask(payload: Question):
-    return answer_question(payload)
+    try:
+        return answer_question(payload)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
 
 
 @app.get("/api/market/{symbol}")

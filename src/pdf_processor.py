@@ -3,6 +3,7 @@ import re
 
 import pymupdf
 
+from .financial_evidence import NO_FINANCIAL_EVIDENCE, has_financial_evidence
 from .models import Section
 
 MAX_UPLOAD = 8 * 1024 * 1024
@@ -27,8 +28,9 @@ def parse_report(raw: bytes, filename: str) -> dict:
     if not raw[:1024].lstrip().startswith(b"%PDF-"):
         raise ValueError("Choose a valid PDF file.")
 
-    sections: list[Section] = []
-    limited = False
+    financial: list[Section] = []
+    context: list[Section] = []
+    total_sections = 0
     try:
         with pymupdf.open(stream=raw, filetype="pdf") as document:
             if document.needs_pass:
@@ -38,17 +40,18 @@ def parse_report(raw: bytes, filename: str) -> dict:
                 raise ValueError("Choose a PDF with 1–40 pages.")
             for index, page in enumerate(document, 1):
                 for section in page_sections(page.get_text(sort=True), index):
-                    if len(sections) == MAX_SECTIONS:
-                        limited = True
-                        break
-                    sections.append(section)
-                if limited:
-                    break
+                    total_sections += 1
+                    bucket = financial if has_financial_evidence(section.text) else context
+                    if len(bucket) < MAX_SECTIONS:
+                        bucket.append(section)
     except (pymupdf.FileDataError, RuntimeError):
         raise ValueError("This PDF could not be opened.") from None
 
-    if not sections:
+    if not total_sections:
         raise ValueError("This PDF has no selectable text. Try a text-based copy.")
+    if not financial:
+        raise ValueError(NO_FINANCIAL_EVIDENCE)
+    sections = (financial + context)[:MAX_SECTIONS]
 
     title = filename.replace("\\", "/").split("/")[-1]
     if title.lower().endswith(".pdf"):
@@ -58,6 +61,6 @@ def parse_report(raw: bytes, filename: str) -> dict:
         "id": hashlib.sha256(raw).hexdigest()[:20],
         "title": title,
         "pages": pages,
-        "limited": limited,
+        "limited": total_sections > MAX_SECTIONS,
         "sections": [section.model_dump() for section in sections],
     }

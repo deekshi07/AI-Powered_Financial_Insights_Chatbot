@@ -4,6 +4,7 @@ import re
 
 import httpx
 
+from .financial_evidence import NO_FINANCIAL_EVIDENCE, has_financial_evidence
 from .models import Answer, Question, Section
 
 STOP_WORDS = set("a an and are as at be by did do does for from had has have how i in is it me of on or report s say show tell than that the their them this to us was were what when where which who why will with would you".split())
@@ -93,6 +94,8 @@ def summarize_with_groq(question: str, sources: list[Section]) -> Answer | None:
 
 
 def answer_question(payload: Question) -> Answer:
+    if not any(has_financial_evidence(section.text) for section in payload.sections):
+        raise ValueError(NO_FINANCIAL_EVIDENCE)
     if ADVICE.search(payload.question):
         return Answer(text="I can explain reported figures and compare periods using this report. Ask about revenue, earnings, or cash flow.", evidence=[])
 

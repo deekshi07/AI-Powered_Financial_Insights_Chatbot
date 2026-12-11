@@ -9,6 +9,7 @@ import pymupdf
 
 from src.api import app
 from src.chatbot import answer_question
+from src.financial_evidence import has_financial_evidence
 from src.models import Question
 
 
@@ -51,6 +52,39 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(report["sections"][1]["label"], "Page 2")
         answer = self.client.post("/api/ask", json={"question": "What was cash flow?", "sections": report["sections"]})
         self.assertEqual(answer.json()["evidence"][0]["id"], "p2-1")
+
+    def test_upload_rejects_a_readable_nonfinancial_pdf(self):
+        with pymupdf.open() as document:
+            document.new_page().insert_text((72, 90), "Revenue operations team managed 15 onboarding projects in 2025.")
+            pdf = document.tobytes()
+        response = self.client.post("/api/reports", content=pdf, headers={"Content-Type": "application/pdf"})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("No clear financial figures", response.json()["detail"])
+
+    def test_mixed_pdf_prioritizes_financial_excerpts(self):
+        with pymupdf.open() as document:
+            document.new_page().insert_text((72, 90), "Team agenda for the October meeting.")
+            document.new_page().insert_text((72, 90), "Cash flow from operations was $42 million.")
+            pdf = document.tobytes()
+        response = self.client.post("/api/reports", content=pdf, headers={"Content-Type": "application/pdf"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["sections"][0]["label"], "Page 2")
+
+    def test_direct_ask_rejects_nonfinancial_excerpts_before_groq(self):
+        with patch("src.chatbot.summarize_with_groq") as groq:
+            response = self.client.post("/api/ask", json={
+                "question": "What was revenue in 2025?",
+                "sections": [{"id": "p1-1", "label": "Page 1", "text": "The meeting started at 9:30."}],
+                "use_groq": True,
+            })
+        self.assertEqual(response.status_code, 422)
+        groq.assert_not_called()
+
+    def test_shared_financial_evidence_cases(self):
+        fixtures = Path(__file__).with_name("financial_evidence_cases.json").read_text(encoding="utf-8")
+        for case in json.loads(fixtures):
+            with self.subTest(case=case["title"]):
+                self.assertEqual(has_financial_evidence(case["text"]), case["expected"])
 
     def test_invalid_pdf_and_duplicate_source_ids_are_rejected(self):
         response = self.client.post("/api/reports", content=b"invalid PDF", headers={"Content-Type": "application/pdf"})

@@ -249,7 +249,7 @@ export default function App() {
 
         <main id="main" className="main" tabIndex={-1}>
           {uploadError && <p className="alert" role="alert">{uploadError}</p>}
-          {report.limited && view !== 'market' && <p className="alert">The first 96 excerpts were indexed. Upload a shorter excerpt to search later pages.</p>}
+          {report.limited && view !== 'market' && <p className="alert">This PDF exceeds the 96-excerpt limit. Financial excerpts were prioritized. Upload a shorter PDF to search the rest.</p>}
           {!isSample && view !== 'market' && <button type="button" className="mobile-sample" disabled={asking || uploading} onClick={() => activateReport(sample)}>Open Microsoft sample <ArrowRight size={15} /></button>}
           {view === 'research' && (
             <>

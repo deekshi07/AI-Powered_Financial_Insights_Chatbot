@@ -1,0 +1,47 @@
+[
+  {
+    "title": "company figures",
+    "text": "Quarterly revenue was $52 million and net income was $8 million.",
+    "expected": true
+  },
+  {
+    "title": "formatted table",
+    "text": "Income statement (in millions)\nRevenue 76,441 64,727\nOperating income 34,323 27,847",
+    "expected": true
+  },
+  {
+    "title": "small amounts in a table",
+    "text": "Statement of operations (in thousands)\nNet sales 2025 2024 76 65",
+    "expected": true
+  },
+  {
+    "title": "rupee abbreviation",
+    "text": "The monthly budget was Rs. 50,000.",
+    "expected": true
+  },
+  {
+    "title": "invoice",
+    "text": "Invoice #431 \nTotal: EUR 99.00.",
+    "expected": true
+  },
+  {
+    "title": "financial phrase and nonfinancial count",
+    "text": "Revenue operations team managed 15 onboarding projects in 2025.",
+    "expected": false
+  },
+  {
+    "title": "travel itinerary",
+    "text": "Departure at 08:52. Seat 18C. Route 231.",
+    "expected": false
+  },
+  {
+    "title": "amount in unrelated sentence",
+    "text": "A lecture about revenue and cash flow. The ticket is $100.",
+    "expected": false
+  },
+  {
+    "title": "headings only",
+    "text": "Balance sheet ? cash flow statement ? total assets ? FY2025",
+    "expected": false
+  }
+]
