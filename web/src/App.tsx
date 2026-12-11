@@ -6,16 +6,17 @@ import {
 import sampleData from '../../src/sample_report.json';
 import Market from './Market';
 import { askReport, fetchStatus, loadReport } from './service';
+import { MAX_QUESTION_CHARS } from './research';
 import type { Answer, Report, Section, ServiceStatus } from './types';
 
 const sample: Report = sampleData;
 const samplePrompts = [
-  { text: 'What stood out this quarter?', Icon: Sparkles },
+  { text: 'Review the whole report', Icon: Sparkles },
   { text: 'How did Azure perform?', Icon: BarChart3 },
   { text: 'What was operating cash flow?', Icon: Layers3 },
 ];
 const pdfPrompts = [
-  { text: 'Summarize this report', Icon: Sparkles },
+  { text: 'Review the whole report', Icon: Sparkles },
   { text: 'What does it say about revenue?', Icon: BarChart3 },
   { text: 'What does it say about cash flow?', Icon: Layers3 },
 ];
@@ -139,6 +140,46 @@ function SourceList({ report, brief = false, onOpen }: { report: Report; brief?:
   );
 }
 
+function AnswerContent({ answer, onOpen }: { answer: Answer; onOpen: (section: Section) => void }) {
+  const sources = new Map(answer.evidence.map(section => [section.id, section]));
+  const citations = (ids: string[]) => ids.length > 0 && (
+    <div className="citations" aria-label="Cited excerpts">
+      {ids.map((id, index) => {
+        const section = sources.get(id);
+        return section && (
+          <button type="button" key={id} onClick={() => onOpen(section)}>
+            <span>{index + 1}</span>{section.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <div className="answer">
+      <span className="answer-label"><Sparkles size={15} aria-hidden="true" /> {answer.review ? 'Full report review' : answer.mode === 'groq' ? 'Groq summary' : 'Report excerpts'}</span>
+      <p>{answer.text}</p>
+      {answer.parts?.length ? (
+        <div className="answer-parts">
+          {answer.parts.map((part, index) => answer.review ? (
+            <details className="answer-part" key={part.title}>
+              <summary>{part.title}</summary>
+              <p>{part.text}</p>
+              {citations(part.citations)}
+            </details>
+          ) : (
+            <section className="answer-part" key={index}>
+              <h3>{part.title}</h3>
+              <p>{part.text}</p>
+              {citations(part.citations)}
+            </section>
+          ))}
+        </div>
+      ) : citations(answer.evidence.map(section => section.id))}
+    </div>
+  );
+}
+
 export default function App() {
   const [view, setView] = useState<View>('research');
   const [report, setReport] = useState<Report>(sample);
@@ -161,7 +202,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (chatLog.current) chatLog.current.scrollTop = chatLog.current.scrollHeight;
+    const log = chatLog.current;
+    const latest = log?.lastElementChild as HTMLElement | null;
+    if (log && latest) log.scrollTop = Math.min(latest.offsetTop, log.scrollHeight - log.clientHeight);
   }, [chat, asking]);
 
   const goTo = (next: View) => {
@@ -249,7 +292,9 @@ export default function App() {
 
         <main id="main" className="main" tabIndex={-1}>
           {uploadError && <p className="alert" role="alert">{uploadError}</p>}
-          {report.limited && view !== 'market' && <p className="alert">This PDF exceeds the 96-excerpt limit. Financial excerpts were prioritized. Upload a shorter PDF to search the rest.</p>}
+          {report.pages && report.readablePages !== undefined && report.readablePages < report.pages && view !== 'market' && (
+            <p className="alert">Search covers {report.readablePages} of {report.pages} pages. Use a searchable copy for the remaining pages.</p>
+          )}
           {!isSample && view !== 'market' && <button type="button" className="mobile-sample" disabled={asking || uploading} onClick={() => activateReport(sample)}>Open Microsoft sample <ArrowRight size={15} /></button>}
           {view === 'research' && (
             <>
@@ -265,7 +310,7 @@ export default function App() {
                     {chat.length === 0 && !asking && (
                       <div className="prompt-intro">
                         <h3>Start with a question</h3>
-                        <p>Open the excerpts behind each answer to check the details.</p>
+                        <p>Ask several questions with Shift+Enter between them. Open citations to check the details.</p>
                         <div className="prompts">
                           {promptList.map(({ text, Icon }) => <button key={text} type="button" disabled={uploading} onClick={() => void ask(text)}><Icon size={16} aria-hidden="true" /><span>{text}</span><ArrowUpRight size={15} aria-hidden="true" /></button>)}
                         </div>
@@ -274,13 +319,7 @@ export default function App() {
                     {chat.map(entry => (
                       <div className="exchange" key={entry.id}>
                         <p className="chat-question">{entry.question}</p>
-                        <div className="answer">
-                          <span className="answer-label"><Sparkles size={15} aria-hidden="true" /> {entry.answer.mode === 'groq' ? 'Groq summary' : 'Report excerpts'}</span>
-                          <p>{entry.answer.text}</p>
-                          {entry.answer.evidence.length > 0 && <div className="citations" aria-label="Cited excerpts">
-                            {entry.answer.evidence.map((item, index) => <button type="button" key={item.id} onClick={() => setEvidence(item)}><span>{index + 1}</span>{item.label}</button>)}
-                          </div>}
-                        </div>
+                        <AnswerContent answer={entry.answer} onOpen={setEvidence} />
                       </div>
                     ))}
                     {asking && <p className="asking" role="status"><LoaderCircle className="spin" size={17} /> Finding supporting excerpts…</p>}
@@ -288,7 +327,20 @@ export default function App() {
                   <div className="composer">
                     {error && <p className="alert" role="alert">{error}</p>}
                     <form onSubmit={submit} className="question-form">
-                      <input aria-label="Ask a question about this report" placeholder="Ask about this report…" value={question} maxLength={400} onChange={event => setQuestion(event.target.value)} />
+                      <textarea
+                        aria-label="Ask a question about this report"
+                        placeholder="Ask about this report…"
+                        value={question}
+                        rows={2}
+                        maxLength={MAX_QUESTION_CHARS}
+                        onChange={event => setQuestion(event.target.value)}
+                        onKeyDown={event => {
+                          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                            event.preventDefault();
+                            event.currentTarget.form?.requestSubmit();
+                          }
+                        }}
+                      />
                       <button className="button primary" type="submit" disabled={asking || uploading || !question.trim()} aria-label="Send question"><ArrowRight size={19} /></button>
                     </form>
                     {service.groq && <label className="groq-toggle">

@@ -33,3 +33,23 @@ test('the browser applies the shared financial evidence rules', () => {
     assert.equal(hasFinancialEvidence(item.text), item.expected, item.title);
   }
 });
+
+test('multi-question answers, year filters, and full reviews match the reference cases', () => {
+  const corpus = JSON.parse(readFileSync(new URL('../../tests/research_cases.json', import.meta.url), 'utf8'));
+  for (const item of corpus.cases) {
+    const result = findAnswer(item.question, corpus.sections);
+    if (item.titles) {
+      assert.equal(result.review, true, item.question);
+      assert.deepEqual(result.parts.map(part => part.title), item.titles, item.question);
+    } else if (item.parts) {
+      assert.equal(result.parts.length, item.parts.length, item.question);
+      for (const [index, expected] of item.parts.entries()) {
+        assert.ok(result.parts[index].text.includes(expected.contains), result.parts[index].text);
+        assert.equal(result.parts[index].citations[0] ?? null, expected.citation);
+      }
+    } else {
+      assert.ok(result.text.includes(item.text), result.text);
+      assert.equal(result.evidence[0]?.id ?? null, item.citation);
+    }
+  }
+});

@@ -34,7 +34,7 @@ class ResearchTests(unittest.TestCase):
     def test_unknown_question_returns_no_evidence(self):
         answer = answer_question(Question(question="Who won Wimbledon?", sections=SAMPLE["sections"]))
         self.assertEqual(answer.evidence, [])
-        self.assertIn("find evidence", answer.text)
+        self.assertIn("find a supported answer", answer.text)
 
     def test_pdf_upload_keeps_page_labels(self):
         with pymupdf.open() as document:
@@ -113,6 +113,53 @@ class ResearchTests(unittest.TestCase):
                 "answer": "Azure and other cloud services revenue rose 90%.", "citations": ["cloud"],
             })}}]}
             self.assertEqual(answer_question(payload).mode, "extractive")
+
+    def test_full_report_answers_match_shared_fixtures(self):
+        corpus = json.loads(Path(__file__).with_name("research_cases.json").read_text(encoding="utf-8"))
+        for case in corpus["cases"]:
+            with self.subTest(question=case["question"]):
+                result = answer_question(Question(question=case["question"], sections=corpus["sections"]))
+                if "titles" in case:
+                    self.assertTrue(result.review)
+                    self.assertEqual([part.title for part in result.parts], case["titles"])
+                elif "parts" in case:
+                    self.assertEqual(len(result.parts), len(case["parts"]))
+                    for part, expected in zip(result.parts, case["parts"]):
+                        self.assertIn(expected["contains"], part.text)
+                        self.assertEqual(part.citations[0] if part.citations else None, expected["citation"])
+                else:
+                    self.assertIn(case["text"], result.text)
+                    self.assertEqual(result.evidence[0].id if result.evidence else None, case["citation"])
+
+    def test_full_upload_keeps_context_past_old_excerpt_limit(self):
+        with pymupdf.open() as document:
+            for index in range(39):
+                page = document.new_page()
+                for row in range(48):
+                    page.insert_text((40, 45 + row * 14), (
+                        f"Page {index + 1}, text row {row + 1}: The team reviewed procedures and documented "
+                        "changes to the manufacturing and delivery schedule."
+                    ), fontsize=8)
+            financial_page = document.new_page()
+            financial_page.insert_text((40, 50), "Revenue was $53 million.")
+            financial_page.insert_text((40, 80), "Acme relocated its warehouse to Austin.")
+            pdf = document.tobytes()
+        report = self.client.post("/api/reports", content=pdf, headers={"Content-Type": "application/pdf"}).json()
+        self.assertEqual(report["readablePages"], 40)
+        self.assertGreater(len(report["sections"]), 96)
+        overview = self.client.post("/api/ask", json={
+            "question": "Review the whole report", "sections": report["sections"],
+        })
+        self.assertEqual(overview.status_code, 200)
+        self.assertEqual(len(overview.json()["parts"]), 40)
+        self.assertIn("Page 39, text row 48", next(
+            part["text"] for part in overview.json()["parts"] if part["title"] == "Page 39"
+        ))
+        answer = self.client.post("/api/ask", json={
+            "question": "Where did Acme relocate its warehouse?", "sections": report["sections"],
+        }).json()
+        self.assertIn("Austin", answer["text"])
+        self.assertEqual(answer["evidence"][0]["label"], "Page 40")
 
     def test_market_provider_error_is_actionable(self):
         self.assertEqual(self.client.get("/api/market/!").status_code, 400)

@@ -226,3 +226,14 @@ html:has(dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+.chat-log { position: relative; }
+.question-form textarea { width: 100%; min-width: 0; resize: vertical; min-height: 38px; max-height: 150px; padding: 5px 0; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; font-size: 13px; }
+.question-form textarea::placeholder { color: #5e7165; }
+.chat-question { white-space: pre-line; }
+.answer-parts { display: grid; gap: 8px; margin-top: 9px; }
+.answer-part { padding: 8px; border: 1px solid #dce6da; border-radius: 7px; background: #ffffff80; }
+.answer-part h3, .answer-part summary { color: #254b36; font-size: 12px; font-weight: 800; }
+.answer-part summary { cursor: pointer; }
+.answer-part[open] summary { margin-bottom: 6px; }
+.evidence-text { white-space: pre-line; }

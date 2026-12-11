@@ -1,0 +1,90 @@
+{
+  "maxQuestionChars": 1000,
+  "maxReportChars": 1500000,
+  "noMatch": "I couldn’t find a supported answer in the readable text of this report.",
+  "advice": "I can explain reported figures and compare periods using this report. Ask about revenue, earnings, or cash flow.",
+  "overview": "\\b(summar\\w*|overview|highlights|stood out|key takeaways|main points|review (?:the )?(?:whole |entire )?report|all (?:the )?(?:figures|details|pages|financial data)|show everything)\\b",
+  "stopWords": "a about all an and are as at be by can compare could data did do does explain figures finances financial for from give had has have how i in is it list much me of on or please provide report reported results s say show tell than that the their them this to us values was were what when where which who why will with would you perform performance figure number numbers show find fiscal fs fy total review many there they its their about summarize summary details detail",
+  "topics": [
+    [
+      "Operating cash flow",
+      "operating cash flows?|net cash (?:provided by|from) (?:operating activities|operations)|cash flows? from (?:operating activities|operations)|cash flows? from operations"
+    ],
+    [
+      "Free cash flow",
+      "free cash flows?|fcf"
+    ],
+    [
+      "Cash flow",
+      "cash flows?|cash from operations|cash generated"
+    ],
+    [
+      "Revenue",
+      "revenues?|(?:net|total) sales|turnover"
+    ],
+    [
+      "Operating income",
+      "operating (?:income|profits?|loss(?:es)?)|income from operations|ebit"
+    ],
+    [
+      "Net income",
+      "net (?:income|earnings|profits?|loss(?:es)?)|profits? after tax|pat"
+    ],
+    [
+      "Gross profit",
+      "gross profits?"
+    ],
+    [
+      "Gross margin",
+      "gross (?:profit )?margins?"
+    ],
+    [
+      "Operating margin",
+      "operating (?:profit )?margins?"
+    ],
+    [
+      "Expenses",
+      "(?:operating )?expenses?|cost of (?:sales|revenue|goods sold)|opex"
+    ],
+    [
+      "Earnings per share",
+      "(?:diluted |basic )?earnings per share|(?:diluted |basic )?eps"
+    ],
+    [
+      "EBITDA",
+      "(?:adjusted )?ebitda"
+    ],
+    [
+      "Capital expenditure",
+      "capital expenditures?|capex|additions to property and equipment"
+    ],
+    [
+      "Assets",
+      "(?:total |current |net )?assets"
+    ],
+    [
+      "Liabilities",
+      "(?:total |current )?liabilities"
+    ],
+    [
+      "Dividends",
+      "dividends?"
+    ],
+    [
+      "Debt",
+      "(?:net |total )?debt|borrowings?"
+    ],
+    [
+      "Tax",
+      "(?:income )?tax (?:expense|benefit)|(?:income )?taxes"
+    ],
+    [
+      "Headcount",
+      "headcount|(?:number of )?employees"
+    ],
+    [
+      "Customer count",
+      "customer count|(?:number of )?customers"
+    ]
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "sections": [
+    {
+      "id": "p1-1",
+      "label": "Page 1",
+      "text": "The annual report is based on the accounting policies approved by the board."
+    },
+    {
+      "id": "p18-1",
+      "label": "Page 18",
+      "text": "Year ended 2024 2025\nRevenue\n52,000 61,000\nOperating income\n8,000 11,000"
+    },
+    {
+      "id": "p38-1",
+      "label": "Page 38",
+      "text": "Net income was $6.1 million in 2025. The warehouse closure moved assembly to Austin."
+    },
+    {
+      "id": "p40-1",
+      "label": "Page 40",
+      "text": "Cash flow from operations was $18 million in 2025."
+    }
+  ],
+  "cases": [
+    {
+      "question": "What were revenue and operating income in 2025? What was cash flow?",
+      "parts": [
+        {
+          "contains": "Revenue 52,000 61,000",
+          "citation": "p18-1"
+        },
+        {
+          "contains": "Operating income 8,000 11,000",
+          "citation": "p18-1"
+        },
+        {
+          "contains": "$18 million",
+          "citation": "p40-1"
+        }
+      ]
+    },
+    {
+      "question": "What was net income? What was EBITDA? What does it say about the warehouse closure?",
+      "parts": [
+        {
+          "contains": "$6.1 million",
+          "citation": "p38-1"
+        },
+        {
+          "contains": "couldn’t find a supported answer",
+          "citation": null
+        },
+        {
+          "contains": "moved assembly to Austin",
+          "citation": "p38-1"
+        }
+      ]
+    },
+    {
+      "question": "What was revenue in FY25?",
+      "text": "Revenue 52,000 61,000",
+      "citation": "p18-1"
+    },
+    {
+      "question": "What was revenue in 2042?",
+      "text": "couldn’t find a supported answer",
+      "citation": null
+    },
+    {
+      "question": "What was revenue on page 40?",
+      "text": "couldn’t find a supported answer",
+      "citation": null
+    },
+    {
+      "question": "Review the whole report",
+      "titles": [
+        "Page 1",
+        "Page 18",
+        "Page 38",
+        "Page 40"
+      ]
+    },
+    {
+      "question": "Review pages 38-40",
+      "titles": [
+        "Page 38",
+        "Page 40"
+      ]
+    },
+    {
+      "question": "Review pages 1-18? What was cash flow from operations?",
+      "parts": [
+        {
+          "contains": "accounting policies approved by the board",
+          "citation": "p1-1"
+        },
+        {
+          "contains": "$18 million",
+          "citation": "p40-1"
+        }
+      ]
+    }
+  ]
+}

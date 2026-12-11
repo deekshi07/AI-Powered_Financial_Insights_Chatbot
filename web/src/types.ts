@@ -13,15 +13,23 @@ export interface Report {
   date?: string;
   sourceUrl?: string;
   pages?: number;
-  limited?: boolean;
+  readablePages?: number;
   metrics?: Array<{ label: string; value: string; change: string }>;
   segments?: Array<{ label: string; value: number; growth: number }>;
   sections: Section[];
 }
 
+export interface AnswerPart {
+  title: string;
+  text: string;
+  citations: string[];
+}
+
 export interface Answer {
   text: string;
   mode: 'extractive' | 'groq';
+  parts?: AnswerPart[];
+  review?: boolean;
   evidence: Section[];
 }
 

@@ -1,8 +1,7 @@
 import type { Report, Section } from './types';
-import { pageSections } from './research';
+import { MAX_REPORT_CHARS, pageSections } from './research';
 import { hasFinancialEvidence, NO_FINANCIAL_EVIDENCE } from './financialEvidence';
 
-const MAX_SECTIONS = 96;
 export const MAX_UPLOAD = 8 * 1024 * 1024;
 
 export async function readPdf(file: File): Promise<Report> {
@@ -25,25 +24,37 @@ export async function readPdf(file: File): Promise<Report> {
     }
     const financial: Section[] = [];
     const context: Section[] = [];
-    let totalSections = 0;
+    let totalChars = 0;
+    let readablePages = 0;
     for (let pageNum = 1; pageNum <= document.numPages; pageNum += 1) {
       const page = await document.getPage(pageNum);
       const content = await page.getTextContent();
-      const text = content.items.map(item => 'str' in item ? item.str : '').join(' ');
-      for (const section of pageSections(text, pageNum)) {
-        totalSections += 1;
+      let text = '';
+      let previousY: number | undefined;
+      for (const item of content.items) {
+        if (!('str' in item)) continue;
+        const y = item.transform[5];
+        if (previousY !== undefined && Math.abs(y - previousY) > 3 && !text.endsWith('\n')) text += '\n';
+        text += item.str + (item.hasEOL ? '\n' : ' ');
+        previousY = y;
+      }
+      const sections = pageSections(text, pageNum);
+      if (sections.length) readablePages += 1;
+      for (const section of sections) {
+        totalChars += section.text.length;
+        if (totalChars > MAX_REPORT_CHARS) throw new Error('Choose a shorter report so its full text can be searched.');
         const bucket = hasFinancialEvidence(section.text) ? financial : context;
-        if (bucket.length < MAX_SECTIONS) bucket.push(section);
+        bucket.push(section);
       }
     }
-    if (!totalSections) throw new Error('This PDF has no selectable text. Try a text-based copy.');
+    if (!readablePages) throw new Error('This PDF has no selectable text. Try a text-based copy.');
     if (!financial.length) throw new Error(NO_FINANCIAL_EVIDENCE);
     return {
       id: crypto.randomUUID(),
       title: file.name.replace(/\.pdf$/i, '').slice(0, 100) || 'Uploaded report',
       pages: document.numPages,
-      limited: totalSections > MAX_SECTIONS,
-      sections: [...financial, ...context].slice(0, MAX_SECTIONS),
+      readablePages,
+      sections: [...financial, ...context],
     };
   } catch (error) {
     if (error instanceof pdf.PasswordException) throw new Error('Upload an unlocked copy of this PDF.');
