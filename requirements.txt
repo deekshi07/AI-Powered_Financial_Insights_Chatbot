@@ -1,7 +1,6 @@
-streamlit
-requests
-yfinance
-python-dotenv
-PyMuPDF
-nltk
-#https://docs.google.com/document/d/1gdNSMxLXs-xb6DW974vpYXiWdwrXYvKqEO1Kf6drqdw/edit?tab=t.0#heading=h.mql9f4alzh68
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+httpx>=0.28,<1
+python-dotenv>=1,<2
+PyMuPDF>=1.26,<2
+yfinance>=0.2.60,<2

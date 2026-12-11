@@ -1,62 +1,63 @@
-import fitz  # PyMuPDF
+import hashlib
 import re
-from nltk.tokenize import sent_tokenize
-from collections import Counter
 
-# You may need to install NLTK if it's not already installed
-# pip install nltk
+import pymupdf
 
-# Function to extract text from the PDF file
-def extract_text_from_pdf(uploaded_file):
-    """Extracts text from an uploaded PDF file and provides financial insights."""
-    with fitz.open(stream=uploaded_file.read(), filetype="pdf") as doc:
-        text = "\n".join([page.get_text("text") for page in doc])
-    return text if text.strip() else "No readable text found in the PDF."
+from .models import Section
 
-# Function to extract financial insights from the extracted text
-def extract_financial_insights(text):
-    """Extracts financial terms and generates insights from the text."""
-    # Define financial keywords to search for
-    financial_terms = [
-        "revenue", "earnings", "profit", "loss", "net income", "gross margin", 
-        "EBITDA", "dividend", "expenses", "cost of goods sold", "assets", "liabilities",
-        "equity", "return on investment", "cash flow", "balance sheet", "financial statement"
-    ]
-    
-    # Convert the text to lowercase and tokenize it into sentences
-    text_lower = text.lower()
-    sentences = sent_tokenize(text)
-    
-    # Find sentences containing financial terms
-    finance_related_sentences = [sentence for sentence in sentences if any(term in sentence for term in financial_terms)]
-    
-    # If no sentences found with financial terms, return an appropriate message
-    if not finance_related_sentences:
-        return "No financial insights found in the document."
-    
-    # Count the occurrences of financial terms in the document
-    term_counts = Counter(re.findall(r'\b(?:' + '|'.join(financial_terms) + r')\b', text_lower))
-    
-    # Sort terms by frequency of occurrence
-    sorted_terms = sorted(term_counts.items(), key=lambda x: x[1], reverse=True)
-    
-    # Create a summary of the financial terms found
-    summary = "Financial Insights:\n"
-    for term, count in sorted_terms:
-        summary += f"{term.capitalize()}: {count} occurrences\n"
-    
-    # Include some of the finance-related sentences for context
-    summary += "\nSample Finance-Related Sentences:\n"
-    summary += "\n".join(finance_related_sentences[:5])  # Show up to 5 sentences
-    
-    return summary
+MAX_UPLOAD = 8 * 1024 * 1024
+MAX_PAGES = 40
+MAX_SECTIONS = 96
 
-# Example usage
-def get_financial_insights_from_pdf(uploaded_file):
-    # Extract text from PDF
-    text = extract_text_from_pdf(uploaded_file)
-    
-    # Get financial insights
-    insights = extract_financial_insights(text)
-    
-    return insights
+
+def page_sections(text: str, page: int):
+    rest = re.sub(r"\s+", " ", text).strip()
+    part = 1
+    while rest:
+        length = rest.rfind(" ", 500, 1600) if len(rest) > 1600 else len(rest)
+        length = length if length > 0 else 1600
+        yield Section(id=f"p{page}-{part}", label=f"Page {page}", text=rest[:length])
+        rest = rest[length:].lstrip()
+        part += 1
+
+
+def parse_report(raw: bytes, filename: str) -> dict:
+    if len(raw) > MAX_UPLOAD:
+        raise ValueError("Choose a PDF under 8 MB.")
+    if not raw[:1024].lstrip().startswith(b"%PDF-"):
+        raise ValueError("Choose a valid PDF file.")
+
+    sections: list[Section] = []
+    limited = False
+    try:
+        with pymupdf.open(stream=raw, filetype="pdf") as document:
+            if document.needs_pass:
+                raise ValueError("Upload an unlocked copy of this PDF.")
+            pages = len(document)
+            if not 1 <= pages <= MAX_PAGES:
+                raise ValueError("Choose a PDF with 1–40 pages.")
+            for index, page in enumerate(document, 1):
+                for section in page_sections(page.get_text(sort=True), index):
+                    if len(sections) == MAX_SECTIONS:
+                        limited = True
+                        break
+                    sections.append(section)
+                if limited:
+                    break
+    except (pymupdf.FileDataError, RuntimeError):
+        raise ValueError("This PDF could not be opened.") from None
+
+    if not sections:
+        raise ValueError("This PDF has no selectable text. Try a text-based copy.")
+
+    title = filename.replace("\\", "/").split("/")[-1]
+    if title.lower().endswith(".pdf"):
+        title = title[:-4]
+    title = re.sub(r"\s+", " ", title).strip()[:100] or "Uploaded report"
+    return {
+        "id": hashlib.sha256(raw).hexdigest()[:20],
+        "title": title,
+        "pages": pages,
+        "limited": limited,
+        "sections": [section.model_dump() for section in sections],
+    }

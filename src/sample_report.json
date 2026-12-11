@@ -1,0 +1,75 @@
+{
+  "id": "microsoft-fy25-q4",
+  "title": "Microsoft FY25 Q4",
+  "company": "Microsoft",
+  "ticker": "MSFT",
+  "period": "FY2025 · Q4",
+  "date": "July 30, 2025",
+  "sourceUrl": "https://www.microsoft.com/en-us/Investor/earnings/FY-2025-Q4/press-release-webcast",
+  "metrics": [
+    {
+      "label": "Revenue",
+      "value": "$76.4B",
+      "change": "+18%"
+    },
+    {
+      "label": "Operating income",
+      "value": "$34.3B",
+      "change": "+23%"
+    },
+    {
+      "label": "Net income",
+      "value": "$27.2B",
+      "change": "+24%"
+    },
+    {
+      "label": "Diluted EPS",
+      "value": "$3.65",
+      "change": "+24%"
+    }
+  ],
+  "segments": [
+    {
+      "label": "Productivity & Business",
+      "value": 33.112,
+      "growth": 16
+    },
+    {
+      "label": "Intelligent Cloud",
+      "value": 29.878,
+      "growth": 26
+    },
+    {
+      "label": "More Personal Computing",
+      "value": 13.451,
+      "growth": 9
+    }
+  ],
+  "sections": [
+    {
+      "id": "results",
+      "label": "Quarterly revenue and earnings",
+      "text": "For the quarter ended June 30, 2025, Microsoft reported $76.4 billion in revenue, 18% above the year-earlier quarter. Operating income reached $34.3 billion, up 23%; net income was $27.2 billion, up 24%; and diluted earnings per share rose 24% to $3.65."
+    },
+    {
+      "id": "cloud",
+      "label": "Cloud and Azure",
+      "text": "Intelligent Cloud revenue grew 26% year over year to $29.9 billion. Azure and other cloud services revenue rose 39%, while Microsoft Cloud revenue reached $46.7 billion, an increase of 27%."
+    },
+    {
+      "id": "segments",
+      "label": "Segment revenue",
+      "text": "Productivity and Business Processes was the largest segment at $33.1 billion, up 16% year over year. Intelligent Cloud reached $29.9 billion, up 26%. More Personal Computing reached $13.5 billion, up 9%."
+    },
+    {
+      "id": "cash-flow",
+      "label": "Cash flow statement",
+      "text": "Quarterly net cash from operations was $42.647 billion, compared with $37.195 billion a year earlier. Additions to property and equipment were $17.079 billion, compared with $13.873 billion in the prior-year quarter."
+    },
+    {
+      "id": "fiscal-year",
+      "label": "Fiscal year and returns",
+      "text": "For the full fiscal year ended June 30, 2025, revenue totaled $281.7 billion, up 15% year over year. Microsoft returned $9.4 billion to shareholders through dividends and share repurchases during the fourth quarter."
+    }
+  ]
+}

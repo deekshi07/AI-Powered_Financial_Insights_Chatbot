@@ -1,67 +1,49 @@
+import json
+from pathlib import Path
+
 import streamlit as st
-from pdf_processor import extract_text_from_pdf, extract_financial_insights
-from financial_api import fetch_financial_data
-from chatbot import get_chatbot_response  # Import the function from chatbot.py
+from dotenv import load_dotenv
 
-# Title of the application
-st.title("📊 AI-Powered Financial Insights Chatbot")
+from src.chatbot import answer_question, groq_enabled
+from src.financial_api import fetch_financial_data
+from src.models import Question
+from src.pdf_processor import parse_report
 
-# Radio button for mode selection
-option = st.radio("Choose Mode:", ["📄 PDF Upload Mode", "🌐 Live Data Mode", "💬 Chatbot Mode"])
+load_dotenv()
+st.set_page_config(page_title="Financial Insights", layout="wide")
+st.title("Financial Insights")
+sample = json.loads(Path(__file__).with_name("sample_report.json").read_text(encoding="utf-8"))
+report_tab, market_tab = st.tabs(["Earnings research", "Market lookup"])
 
-# PDF Upload Mode
-if option == "📄 PDF Upload Mode":
-    uploaded_file = st.file_uploader("Upload Earnings Report (PDF)", type=["pdf"])
-    if uploaded_file:
+with report_tab:
+    report = sample
+    upload = st.file_uploader("Choose a text-based PDF", type="pdf")
+    if upload:
         try:
-            # Extract text from uploaded PDF
-            extracted_text = extract_text_from_pdf(uploaded_file)
-            
-            # Display the extracted text in a text area
-            st.subheader("Extracted Text from PDF:")
-            st.text_area("Extracted Text", extracted_text, height=300)
-            
-            # Extract financial insights from the extracted text
-            financial_insights = extract_financial_insights(extracted_text)
-            
-            # Display financial insights in a separate text area
-            st.subheader("Financial Insights:")
-            st.text_area("Financial Insights", financial_insights, height=300)
-        
-        except Exception as e:
-            st.error(f"Error processing the PDF: {str(e)}")
+            report = parse_report(upload.getvalue(), upload.name)
+        except ValueError as error:
+            st.error(str(error))
+            st.stop()
+    st.subheader(report["title"])
+    if report.get("sourceUrl"):
+        st.link_button("Original earnings release", report["sourceUrl"])
+    question = st.text_input("Ask about the report", max_chars=400)
+    use_groq = st.checkbox("Allow Groq to summarize relevant excerpts", disabled=not groq_enabled())
+    if question.strip():
+        result = answer_question(Question(question=question, sections=report["sections"], use_groq=use_groq))
+        st.text(result.text)
+        for source in result.evidence:
+            with st.expander(source.label):
+                st.text(source.text)
 
-# Live Data Mode
-elif option == "🌐 Live Data Mode":
-    company_symbol = st.text_input("Enter Company Symbol (e.g., AAPL, TSLA)")
-    if st.button("Fetch Data"):
-        if company_symbol:
-            try:
-                # Fetch financial data based on company symbol
-                financial_data = fetch_financial_data(company_symbol)
-                if "error" in financial_data:
-                    st.error(financial_data["error"])
-                else:
-                    st.json(financial_data)
-            except Exception as e:
-                st.error(f"Error fetching financial data: {str(e)}")
-        else:
-            st.error("Please enter a valid company symbol.")
-
-# Chatbot Mode
-elif option == "💬 Chatbot Mode":
-    user_query = st.text_input("Ask a financial question:")
-    if st.button("Get Response"):
-        if user_query:
-            try:
-                # Get response from the chatbot (calling function from chatbot.py)
-                response = get_chatbot_response(user_query)
-                
-                # Display chatbot response
-                st.text_area("Chatbot Response", response, height=200)
-                
-            except Exception as e:
-                # If error occurs, show error message
-                st.error(f"Error getting chatbot response: {str(e)}")
-        else:
-            st.error("Please enter a question to ask the chatbot.")
+with market_tab:
+    symbol = st.text_input("Ticker", "MSFT")
+    if st.button("Look up ticker"):
+        try:
+            quote = fetch_financial_data(symbol)
+            st.subheader(quote["name"])
+            st.metric("Latest daily close", f'{quote["price"]:,.2f} {quote["currency"] or ""}')
+            st.caption(f'Yahoo Finance · {quote["asOf"]}')
+            st.line_chart(quote["series"], x="date", y="close")
+        except Exception:
+            st.error("Market data could not be loaded. Check the ticker or try again.")

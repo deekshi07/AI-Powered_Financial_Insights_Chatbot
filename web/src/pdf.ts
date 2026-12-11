@@ -1,0 +1,54 @@
+import type { Report, Section } from './types';
+import { pageSections } from './research';
+
+const MAX_SECTIONS = 96;
+export const MAX_UPLOAD = 8 * 1024 * 1024;
+
+export async function readPdf(file: File): Promise<Report> {
+  if (file.size > MAX_UPLOAD) throw new Error('Choose a PDF under 8 MB.');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const prefix = new TextDecoder().decode(bytes.slice(0, 1024)).trimStart();
+  if (!prefix.startsWith('%PDF-')) throw new Error('Choose a valid PDF file.');
+
+  const [pdf, worker] = await Promise.all([
+    import('pdfjs-dist'),
+    import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+  ]);
+  pdf.GlobalWorkerOptions.workerSrc = worker.default;
+
+  const task = pdf.getDocument({ data: bytes });
+  try {
+    const document = await task.promise;
+    if (document.numPages < 1 || document.numPages > 40) {
+      throw new Error('Choose a PDF with 1–40 pages.');
+    }
+    const sections: Section[] = [];
+    let limited = false;
+    for (let pageNum = 1; pageNum <= document.numPages; pageNum += 1) {
+      const page = await document.getPage(pageNum);
+      const content = await page.getTextContent();
+      const text = content.items.map(item => 'str' in item ? item.str : '').join(' ');
+      const parts = pageSections(text, pageNum);
+      if (sections.length + parts.length > MAX_SECTIONS) {
+        sections.push(...parts.slice(0, MAX_SECTIONS - sections.length));
+        limited = true;
+        break;
+      }
+      sections.push(...parts);
+    }
+    if (!sections.length) throw new Error('This PDF has no selectable text. Try a text-based copy.');
+    return {
+      id: crypto.randomUUID(),
+      title: file.name.replace(/\.pdf$/i, '').slice(0, 100) || 'Uploaded report',
+      pages: document.numPages,
+      limited,
+      sections,
+    };
+  } catch (error) {
+    if (error instanceof pdf.PasswordException) throw new Error('Upload an unlocked copy of this PDF.');
+    if (error instanceof pdf.InvalidPDFException) throw new Error('This PDF could not be opened.');
+    throw error;
+  } finally {
+    await task.destroy();
+  }
+}
